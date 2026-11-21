@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>守燈人 Lumen Keeper</title>
+<meta name="description" content="守燈人 Lumen Keeper：提著燈走進霧島，讓熄滅的燈塔重新亮起。下載 Windows 版、Android 版，或直接在瀏覽器遊玩。">
+<meta name="theme-color" content="#0a0d1a">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 入口頁：放在 gs://peterfeng-game-frontier/lumen-keeper/Entry/，各平台檔案都用相對路徑 ../<平台>/ 找（說明見 docs/ENTRY_PAGE.md）。
+     不載入任何外部字型、追蹤或第三方腳本。 -->
+<style>
+  :root {
+    --night-top: #0C1630;
+    --night-bottom: #070a16;
+    --fog: #9EB8E0;
+    --warm: #FFC772;
+    --warm-deep: #FFB45A;
+    --title: rgb(255, 214, 140);
+    --raincoat: #F6CD55;
+    --stone: #24324A;
+    --text: rgba(255, 255, 255, 0.92);
+    --text-dim: rgba(255, 255, 255, 0.62);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(180deg, var(--night-top) 0%, #101d3c 38%, var(--night-bottom) 100%) fixed;
+    background-color: var(--night-bottom);
+    color: var(--text);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, sans-serif;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+
+  /* ── 主視覺：標題畫面＋飄動的霧 ── */
+  .hero {
+    position: relative;
+    max-width: 1180px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    max-height: 58vh;
+    overflow: hidden;
+    /* 標題畫面本身有暗角，四周再淡出，和夜色背景融在一起 */
+    -webkit-mask-image: radial-gradient(ellipse 62% 78% at 50% 38%, #000 55%, transparent 100%);
+            mask-image: radial-gradient(ellipse 62% 78% at 50% 38%, #000 55%, transparent 100%);
+  }
+  .hero img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 22%;
+  }
+  .fog {
+    position: absolute;
+    left: -30%;
+    width: 160%;
+    height: 45%;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 22% 50% at 15% 55%, rgba(158, 184, 224, 0.28), transparent 70%),
+      radial-gradient(ellipse 18% 40% at 42% 60%, rgba(158, 184, 224, 0.22), transparent 70%),
+      radial-gradient(ellipse 25% 55% at 70% 50%, rgba(158, 184, 224, 0.26), transparent 70%),
+      radial-gradient(ellipse 20% 45% at 92% 58%, rgba(158, 184, 224, 0.2), transparent 70%);
+    filter: blur(6px);
+    animation: drift 38s linear infinite alternate;
+  }
+  .fog.f1 { bottom: 18%; opacity: 0.8; }
+  .fog.f2 { bottom: 2%; opacity: 0.6; animation-duration: 55s; animation-direction: alternate-reverse; }
+  @keyframes drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+
+  /* ── 主要內容 ── */
+  main {
+    position: relative;
+    max-width: 1000px;
+    margin: -7vh auto 0;
+    padding: 0 24px 48px;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .keeper {
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+    aspect-ratio: 2 / 3;
+    justify-self: center;
+  }
+  .keeper button {
+    all: unset;
+    position: relative;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .keeper button:focus-visible { outline: 2px solid var(--warm); outline-offset: 6px; border-radius: 12px; }
+  .keeper .sway { display: block; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
+  .keeper img { position: relative; display: block; width: 100%; height: auto; }
+  .keeper button:hover .sway { animation-duration: 1.6s; }
+  .keeper.hop .sway { animation: hop 0.55s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes sway {
+    0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+    50% { transform: translateY(-7px) rotate(1.2deg); }
+  }
+  @keyframes hop {
+    0% { transform: translateY(0) scale(1.04, 0.94); }
+    40% { transform: translateY(-26px) scale(0.97, 1.04) rotate(-2deg); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .bubble {
+    position: absolute;
+    left: 46%;
+    top: -9%;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: rgba(255, 246, 228, 0.96);
+    color: #2a1a06;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+    transform-origin: 10% 100%;
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(.3, 1.5, .5, 1);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    left: 18px;
+    bottom: -7px;
+    border: 8px solid transparent;
+    border-bottom: 0;
+    border-top-color: rgba(255, 246, 228, 0.96);
+  }
+  .bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+  /* 提燈的暖光：位置對準立繪裡的燈 */
+  .lamp-glow {
+    position: absolute;
+    left: 20.5%;
+    top: 57%;
+    width: 120%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 199, 114, 0.55) 0%, rgba(255, 180, 90, 0.18) 35%, transparent 68%);
+    animation: flicker 3.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+    40% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    55% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.98); }
+  }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .intro h2 {
+    margin: 0 0 14px;
+    font-size: clamp(22px, 2.6vw, 28px);
+    letter-spacing: 0.1em;
+    color: var(--title);
+    text-shadow: 0 2px 0 #10131f, 0 0 18px rgba(255, 180, 90, 0.35);
+  }
+  .intro p.story { margin: 0 0 8px; font-size: 16px; }
+  .intro p.sub { margin: 0 0 26px; color: var(--text-dim); font-size: 14px; }
+
+  /* ── 三個平台按鈕 ── */
+  .platforms { display: flex; flex-direction: column; gap: 14px; }
+  .btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: 14px;
+    text-decoration: none;
+    border: 1px solid rgba(158, 184, 224, 0.28);
+    background: rgba(36, 50, 74, 0.72);
+    color: var(--text);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .btn:hover, .btn:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--warm);
+    box-shadow: 0 0 0 1px rgba(255, 199, 114, 0.4), 0 8px 28px rgba(255, 180, 90, 0.22);
+    outline: none;
+  }
+  .btn .icon { flex: none; width: 34px; height: 34px; color: var(--warm); }
+  .btn .label { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+  .btn .label strong { font-size: 18px; letter-spacing: 0.04em; }
+  .btn .label small { color: var(--text-dim); font-size: 13px; }
+  .btn .badge {
+    margin-left: auto;
+    flex: none;
+    font-size: 12px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(255, 199, 114, 0.16);
+    color: var(--warm);
+    border: 1px solid rgba(255, 199, 114, 0.4);
+  }
+  /* 推薦的那顆：暖橘發光，像提燈 */
+  .btn.primary {
+    background: linear-gradient(180deg, #ffd58a 0%, var(--warm-deep) 100%);
+    color: #2a1a06;
+    border-color: transparent;
+    box-shadow: 0 6px 26px rgba(255, 180, 90, 0.35);
+  }
+  .btn.primary .icon { color: #2a1a06; }
+  .btn.primary .label small { color: rgba(42, 26, 6, 0.72); }
+  .btn.primary .badge { background: rgba(42, 26, 6, 0.12); color: #2a1a06; border-color: rgba(42, 26, 6, 0.3); }
+  .btn.disabled {
+    pointer-events: none;
+    opacity: 0.5;
+    filter: grayscale(0.6);
+    cursor: default;
+  }
+  .btn.disabled:hover, .btn.disabled:focus-visible { transform: none; box-shadow: none; border-color: rgba(158, 184, 224, 0.28); }
+  .hint { margin: 18px 0 0; font-size: 13px; color: var(--text-dim); }
+  .hint + .hint { margin-top: 8px; }
+  .hint b { color: var(--fog); font-weight: 500; }
+
+  footer {
+    text-align: center;
+    padding: 0 16px 32px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── 燈火微粒 ── */
+  .embers { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .embers i {
+    position: absolute;
+    bottom: -10px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--warm);
+    box-shadow: 0 0 8px 2px rgba(255, 199, 114, 0.6);
+    opacity: 0;
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0% { transform: translate(0, 0); opacity: 0; }
+    15% { opacity: 0.8; }
+    100% { transform: translate(var(--dx, 20px), -95vh); opacity: 0; }
+  }
+  .hero, main, footer { position: relative; z-index: 1; }
+
+  /* ── 手機：單欄、立繪縮小，按鈕順序依裝置調整 ── */
+  @media (max-width: 760px) {
+    .hero { max-height: none; }
+    main { grid-template-columns: 1fr; gap: 8px; margin-top: -4px; padding: 0 16px 36px; }
+    .keeper { max-width: 116px; justify-self: start; margin: -34px 0 -6px 6px; }
+    .bubble { left: 100%; top: 26%; font-size: 14px; transform-origin: 0 50%; white-space: normal; width: max-content; max-width: calc(100vw - 160px); }
+    .bubble::after { left: -7px; top: 50%; bottom: auto; margin-top: -7px; border: 7px solid transparent; border-left: 0; border-right-color: rgba(255, 246, 228, 0.96); }
+    .intro { text-align: left; }
+    .intro h2 { font-size: 21px; }
+    .intro p.story br { display: none; }
+    .btn { padding: 14px 16px; }
+    .btn .label strong { font-size: 17px; }
+    /* 手機預設：APK 最前、網頁版其次、Windows 最後且淡化 */
+    .btn[data-platform="android"] { order: 1; }
+    .btn[data-platform="web"] { order: 2; }
+    .btn[data-platform="windows"] { order: 3; opacity: 0.6; }
+    .btn.disabled[data-platform="windows"] { opacity: 0.4; }
+  }
+  /* iPhone／iPad 不能裝 APK：網頁版最前 */
+  .ios .btn[data-platform="web"] { order: -1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fog, .lamp-glow, .embers i, .keeper .sway, .keeper.hop .sway { animation: none; }
+    .embers { display: none; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="embers" aria-hidden="true"></div>
+
+<header class="hero">
+  <img src="hero.webp" width="1280" height="720" alt="守燈人 Lumen Keeper：霧中的漁村與燈塔">
+  <div class="fog f1" aria-hidden="true"></div>
+  <div class="fog f2" aria-hidden="true"></div>
+</header>
+
+<main>
+  <div class="keeper">
+    <div class="lamp-glow" aria-hidden="true"></div>
+    <button type="button" id="keeper-btn" aria-label="和小芯打招呼">
+      <span class="sway"><img id="keeper-img" src="keeper_happy.webp" width="360" height="540" alt="主角小芯：穿黃雨衣、提著油燈的燈塔學徒"></span>
+    </button>
+    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+  </div>
+
+  <section class="intro">
+    <h1 class="sr-only">守燈人 Lumen Keeper</h1>
+    <h2>讓熄滅的燈塔重新亮起</h2>
+    <p class="story">霧島上的燈塔熄滅了，島民被霧吞噬成了「霧影」。<br>燈塔最後的學徒小芯提著師父留下的燈出發——<br>燈火是武器、是工具，也是生命。</p>
+    <p class="sub">2D 橫向卷軸動作探索遊戲・手繪水彩風・支援鍵盤與觸控</p>
+
+    <nav class="platforms" aria-label="選擇遊玩平台">
+      <a class="btn disabled" id="btn-windows" data-platform="windows" role="link" aria-disabled="true">
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.3H3V5.1Zm8.3-1.2L21 2.5v8.8h-9.7V3.9ZM3 12.6h7.4V20L3 18.9v-6.3Zm8.3 0H21v8.9l-9.7-1.4v-7.5Z"/></svg>
+        <span class="label"><strong>下載 Windows 版</strong><small id="win-info">Windows 10／11 電腦</small></span>
+        <span class="badge" id="win-badge">即將推出</span>
+      </a>
+      <a class="btn" id="btn-android" data-platform="android" href="../Android/lumen-keeper.apk" download>
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.1c-1.76 0-3.42.38-4.92 1.04L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.7 10.7 0 0 0 1 18h22a10.7 10.7 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"/></svg>
+        <span class="label"><strong>下載 Android APK</strong><small id="apk-info">Android 手機與平板・安裝後自動更新內容</small></span>
+      </a>
+      <a class="btn primary" id="btn-web" data-platform="web" href="../WebGL/index.html">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h6M10 2.5v2M14 2.5v2"/><path d="M7.5 6.5h9l-.8 12.2a1.5 1.5 0 0 1-1.5 1.3H9.8a1.5 1.5 0 0 1-1.5-1.3L7.5 6.5Z"/><path d="M12 10.5c1.3 1.4 1.6 2.6 1.6 3.4a1.6 1.6 0 0 1-3.2 0c0-.8.3-2 1.6-3.4Z" fill="currentColor"/><path d="M6 21.5h12"/></svg>
+        <span class="label"><strong>前往網頁版</strong><small>不用安裝，用瀏覽器直接玩・可加到主畫面</small></span>
+        <span class="badge" id="web-badge">馬上玩</span>
+      </a>
+    </nav>
+
+    <p class="hint" id="win-hint" hidden>Windows 版下載 zip 後先解壓縮，再執行 <b>LumenKeeper.exe</b>；目前沒有程式碼簽章，第一次開啟若跳出「Windows 已保護您的電腦」，按「<b>仍要執行</b>」（沒看到這個按鈕就先點「其他資訊」）。</p>
+    <p class="hint" id="apk-hint">Android 第一次安裝時，請允許瀏覽器「<b>安裝不明應用程式</b>」；Google Play 安全防護若「建議掃描應用程式」，按「掃描應用程式」或「不掃描就安裝」都可以（遊戲還沒在 Google 登記開發者）。第一次開啟會下載<span id="content-size">約 60 MB </span>的美術與音樂。</p>
+  </section>
+</main>
+
+<footer>© 守燈人 Lumen Keeper<span id="version-line" hidden></span></footer>
+
+<script>
+  // 各平台檔案的位置（相對於 Entry/）。Windows 版發布後在 ../Windows/version.json 寫 {"url": "<相對 Windows/ 的檔名>", ...}，按鈕就會打開
+  (function () {
+    'use strict';
+    var ua = navigator.userAgent || '';
+    var isAndroid = /Android/i.test(ua);
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) document.documentElement.classList.add('ios');
+
+    var web = document.getElementById('btn-web');
+    var apk = document.getElementById('btn-android');
+    var win = document.getElementById('btn-windows');
+
+    // Android 手機上把 APK 當主要按鈕；iOS 不能裝 APK，就淡化它
+    if (isAndroid) {
+      apk.classList.add('primary');
+      web.classList.remove('primary');
+      document.getElementById('web-badge').hidden = true;
+    } else if (isIOS) {
+      apk.classList.add('disabled');
+      apk.setAttribute('aria-disabled', 'true');
+      apk.setAttribute('role', 'link');
+      apk.removeAttribute('href');  // 沒有 href 就不能用鍵盤啟用
+      apk.removeAttribute('download');
+      document.getElementById('apk-hint').hidden = true;
+    }
+
+    function isNum(x) { return typeof x === 'number' && isFinite(x) && x > 0; }
+    function mb(bytes) { return (bytes / 1048576).toFixed(0) + ' MB'; }
+    function getJson(url) {
+      return fetch(url, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      });
+    }
+    function date(iso) {
+      var d = new Date(iso);
+      return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate();
+    }
+    var versions = [];
+    function showVersions() {
+      var line = document.getElementById('version-line');
+      if (!versions.length) return;
+      line.textContent = '・' + versions.join('・');
+      line.hidden = false;
+    }
+
+    // Android：從熱更新清單讀版號與大小，讀不到就維持預設文字
+    var android = getJson('../Android/version.json').then(function (v) {
+      if (!v || !v.apk) return;
+      var info = 'Android 手機與平板';
+      if (isNum(v.apk.size)) info += '・' + mb(v.apk.size);
+      var day = date(v.apk.built);
+      if (day) info += '・' + day + ' 更新';
+      document.getElementById('apk-info').textContent = info;
+      if (v.apk.content && isNum(v.apk.content.size)) document.getElementById('content-size').textContent = '約 ' + mb(v.apk.content.size) + ' ';
+      if (isNum(v.apk.version_code)) {
+        versions.push('Android build ' + v.apk.version_code + (v.bundle && isNum(v.bundle.version) ? '（內容 ' + v.bundle.version + '）' : ''));
+      }
+    }).catch(function () {});
+
+    // Windows：有 version.json 而且有 url 才打開按鈕，否則顯示「即將推出」
+    var windows = getJson('../Windows/version.json').then(function (v) {
+      if (!v || typeof v.url !== 'string' || !/^[\w.\-\/]+$/.test(v.url) || v.url.indexOf('..') >= 0) return;
+      win.href = '../Windows/' + v.url;
+      win.setAttribute('download', '');
+      win.removeAttribute('aria-disabled');
+      win.removeAttribute('role');
+      win.classList.remove('disabled');
+      var info = 'Windows 10／11';
+      if (isNum(v.size)) info += '・' + mb(v.size);
+      var day = date(v.built);
+      if (day) info += '・' + day + ' 更新';
+      document.getElementById('win-info').textContent = info;
+      document.getElementById('win-badge').hidden = true;
+      if (!isAndroid && !isIOS) document.getElementById('win-hint').hidden = false;
+      if (typeof v.version === 'string' && v.version) versions.push('Windows ' + v.version);
+    }).catch(function () {});
+
+    Promise.all([android, windows]).then(showVersions);
+
+    // 小芯：點一下會跳起來、換表情、說一句話
+    var keeper = document.querySelector('.keeper');
+    var keeperImg = document.getElementById('keeper-img');
+    var bubble = document.getElementById('bubble');
+    var lines = [
+      ['happy', '嗨！要一起去點亮燈塔嗎？'],
+      ['surprised', '哇！霧影在那邊！'],
+      ['determined', '這盞燈，我會守住的。'],
+      ['happy', '燈火就是我的生命喔。'],
+      ['determined', '霧散開之前，我不會停下來。']
+    ];
+    ['surprised', 'determined'].forEach(function (f) { new Image().src = 'keeper_' + f + '.webp'; });
+    var line = 0, bubbleTimer = 0, greetTimer = 0;
+    // hop 動畫跑完就拿掉 class，換回持續的呼吸擺動
+    document.querySelector('.keeper .sway').addEventListener('animationend', function (e) {
+      if (e.animationName === 'hop') keeper.classList.remove('hop');
+    });
+    function say(i) {
+      var item = lines[i % lines.length];
+      keeperImg.src = 'keeper_' + item[0] + '.webp';
+      bubble.textContent = item[1];
+      bubble.classList.add('show');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(function () {
+        bubble.classList.remove('show');
+        keeperImg.src = 'keeper_happy.webp';
+      }, 3200);
+    }
+    document.getElementById('keeper-btn').addEventListener('click', function () {
+      clearTimeout(greetTimer);
+      keeper.classList.remove('hop');
+      void keeper.offsetWidth;  // 重新觸發跳躍動畫
+      keeper.classList.add('hop');
+      line = (line + 1) % lines.length;
+      say(line);
+    });
+    greetTimer = setTimeout(function () { say(0); }, 900);
+
+    // 燈火微粒（減少動態時不產生）
+    if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var box = document.querySelector('.embers');
+      for (var i = 0; i < 14; i++) {
+        var e = document.createElement('i');
+        e.style.left = (Math.random() * 100).toFixed(1) + '%';
+        e.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px');
+        e.style.animationDuration = (12 + Math.random() * 14).toFixed(1) + 's';
+        e.style.animationDelay = (-Math.random() * 20).toFixed(1) + 's';
+        var s = (2 + Math.random() * 3).toFixed(1) + 'px';
+        e.style.width = s; e.style.height = s;
+        box.appendChild(e);
+      }
+    }
+  })();
+</script>
+</body>
+</html>

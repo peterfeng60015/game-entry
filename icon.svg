@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 暫時的 App 圖示：夜色背景上的提燈，之後換成正式美術 -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="56%" r="45%">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#141a29"/>
+  <circle cx="256" cy="288" r="210" fill="url(#glow)"/>
+  <path d="M256 70c-34 0-56 22-56 46" fill="none" stroke="#c9a36a" stroke-width="18" stroke-linecap="round"/>
+  <path d="M256 70c34 0 56 22 56 46" fill="none" stroke="#c9a36a" stroke-width="18" stroke-linecap="round"/>
+  <rect x="186" y="116" width="140" height="34" rx="10" fill="#3a4466"/>
+  <rect x="196" y="150" width="120" height="200" rx="26" fill="#ffcf6b" stroke="#3a4466" stroke-width="16"/>
+  <path d="M256 196c22 30 30 52 30 74a30 30 0 0 1-60 0c0-22 8-44 30-74z" fill="#fff4d6"/>
+  <rect x="176" y="350" width="160" height="36" rx="12" fill="#3a4466"/>
+</svg>
