@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- 網頁版的離線頁：還沒下載完整遊戲又沒有網路時，service worker（web/service-worker.js）給這頁。
+     run.ps1 匯出後蓋掉 Godot 產的英文版 index.offline.html -->
+<html lang="zh-Hant">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="theme-color" content="#0a0d1a">
+		<title>守燈人：需要網路</title>
+		<style>
+html, body {
+	height: 100%;
+	margin: 0;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	padding: 24px;
+	box-sizing: border-box;
+	background: #0a0d1a;
+	color: #ffd98c;
+	font: 18px/1.6 system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	text-align: center;
+}
+
+h1 {
+	margin: 0;
+	font-size: 24px;
+}
+
+p {
+	margin: 0;
+	color: #e0e0e0;
+}
+
+button {
+	margin-top: 16px;
+	padding: 12px 28px;
+	border: 2px solid #ffd98c;
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+		</style>
+	</head>
+	<body>
+		<h1>目前沒有網路連線</h1>
+		<p>第一次遊玩或遊戲更新後，需要連上網路下載一次。</p>
+		<p>連上網路後再試一次。</p>
+		<button type="button">重新載入</button>
+		<script>
+document.querySelector('button').addEventListener('click', () => {
+	window.location.reload();
+});
+		</script>
+	</body>
+</html>
