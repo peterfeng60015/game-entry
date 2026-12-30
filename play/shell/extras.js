@@ -54,15 +54,16 @@
 	bottom: calc(10% + 28px);
 	left: 0;
 	right: 0;
-	color: rgba(255, 217, 140, 0.85);
-	font: 14px/1.5 system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	color: #ffd98c;
+	font: bold clamp(16px, 2.2vw, 26px)/1.4 system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 	text-align: center;
+	text-shadow: 0 0 6px #0a0d1a, 0 1px 3px #0a0d1a;
 	pointer-events: none;
 	animation: lk-blink 2.2s ease-in-out infinite;
 }
 @keyframes lk-blink {
 	0%, 100% { opacity: 1; }
-	50% { opacity: 0.35; }
+	50% { opacity: 0.55; }
 }
 @keyframes lk-turn {
 	0%, 25% { transform: rotate(0deg); }
@@ -171,8 +172,9 @@
 		}, 250);
 	}
 
-	// 載入曲（使用者 2026-11-05）：瀏覽器要等玩家第一次點畫面或按鍵才准出聲，所以載入頁先顯示提示，
-	// 點了才下載 shell/loading.mp3 播放（循環）。遊戲標題畫面開始放標題曲時呼叫 window.lkStopLoadingMusic() 淡出；
+	// 載入曲（使用者 2026-11-05）：下載 shell/loading.mp3 循環播放。瀏覽器通常要等玩家操作過才准出聲：
+	// 一進頁面先試一次（使用者 2026-12-31：從前導頁按進來時多半已經准了），不准就顯示提示，等玩家點畫面或按鍵。
+	// 遊戲標題畫面開始放標題曲時呼叫 window.lkStopLoadingMusic() 淡出；
 	// 遊戲啟動（#status 被移除）後 STOP_AFTER_START 毫秒還沒收到（例如網址帶 ?room= 直接進房間）就自己淡出。
 	// 用 Web Audio 不用 <audio>：iPhone Safari 不能改 <audio> 的音量，做不了淡入淡出
 	const MUSIC_URL = 'shell/loading.mp3';
@@ -237,7 +239,7 @@
 				removeListeners();
 				return;
 			}
-			// AudioContext 要在玩家操作的事件裡建立或 resume，才不會被瀏覽器擋下
+			// 還不准出聲時，要在玩家操作的事件裡 resume 才會通過
 			if (!ctx) {
 				ctx = new AudioContextClass();
 				gain = ctx.createGain();
@@ -246,7 +248,7 @@
 				document.addEventListener('visibilitychange', onVisibility);
 			}
 			ctx.resume().catch(() => {}).then(() => {
-				if (stopped || loading || ctx.state !== 'running') {
+				if (stopped || loading || !status.isConnected || ctx.state !== 'running') {
 					return;
 				}
 				loading = true;
@@ -297,6 +299,20 @@
 		for (const name of events) {
 			window.addEventListener(name, start, true);
 		}
+		// 沒有操作就先試：准的話直接播、提示拿掉；不准時 AudioContext 停在 suspended，等上面的操作事件。
+		// 在背景分頁打開時（例如從前導頁按中鍵）等切過來再試，免得看不到的分頁出聲
+		const autoStart = () => {
+			if (document.hidden) {
+				document.addEventListener('visibilitychange', autoStart, { once: true });
+				return;
+			}
+			try {
+				start();
+			} catch (err) {
+				console.warn('載入曲播放失敗', err);  // 沒有音樂就算了，不能擋到後面的全螢幕、轉向提示
+			}
+		};
+		autoStart();
 
 		// 遊戲啟動後 Godot shell 會移除 #status；之後一段時間還沒被標題畫面叫停就自己停
 		const watcher = setInterval(() => {
