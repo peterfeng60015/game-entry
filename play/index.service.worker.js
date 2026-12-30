@@ -15,7 +15,7 @@
 'use strict';
 
 /** @type {string} */
-const VERSION = 'a308e2ea9455931a';
+const VERSION = '827de406c5306301';
 const CACHE_PREFIX = 'lumen-keeper-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const INDEX = 'index.html';

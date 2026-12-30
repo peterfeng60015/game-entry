@@ -178,8 +178,9 @@
 	// 遊戲啟動（#status 被移除）後 STOP_AFTER_START 毫秒還沒收到（例如網址帶 ?room= 直接進房間）就自己淡出。
 	// 用 Web Audio 不用 <audio>：iPhone Safari 不能改 <audio> 的音量，做不了淡入淡出
 	const MUSIC_URL = 'shell/loading.mp3';
-	const MUSIC_GAIN = 0.4;  // 約 -8 dB，和遊戲裡的音樂音量（Audio.MUSIC_DB）一樣
-	const MUSIC_FADE = 1.5;  // 秒，和 Audio.MUSIC_FADE 一樣
+	const MUSIC_GAIN = 0.9;  // 這首比標題曲小聲約 7 dB，放大到兩首聽起來一樣大（標題曲再壓 Audio.MUSIC_DB 的 8 dB）；原本 0.4 幾乎聽不到
+	const MUSIC_FADE = 1.5;  // 秒：淡出，和 Audio.MUSIC_FADE 一樣
+	const MUSIC_FADE_IN = 0.6;  // 秒：載入頁可能很短，快點聽得到
 	const STOP_AFTER_START = 15000;
 
 	function loadingMusic() {
@@ -284,7 +285,7 @@
 					source.start();
 					const now = ctx.currentTime;
 					gain.gain.setValueAtTime(0, now);
-					gain.gain.linearRampToValueAtTime(MUSIC_GAIN, now + MUSIC_FADE);
+					gain.gain.linearRampToValueAtTime(MUSIC_GAIN, now + MUSIC_FADE_IN);
 				})
 				.catch((err) => console.warn('載入曲播放失敗', err));
 		};
